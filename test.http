@@ -1,0 +1,27 @@
+### View
+GET https://8cbcb975trial-dev-cap-postgres-srv.cfapps.us10-001.hana.ondemand.com/odata/v4/student/students
+
+### Create
+POST https://8cbcb975trial-dev-cap-postgres-srv.cfapps.us10-001.hana.ondemand.com/odata/v4/student/students
+Content-Type: application/json
+Accept: application/json
+
+{
+  "id": 4,
+  "name": "Deep Choudhury"
+}
+
+#### update
+PATCH https://8cbcb975trial-dev-cap-postgres-srv.cfapps.us10-001.hana.ondemand.com/odata/v4/student/students(1)
+Content-Type: application/json
+Accept: application/json
+
+{
+  "id": 1,
+  "name": "Debabrata Choudhury"
+}
+
+#####delete
+DELETE https://8cbcb975trial-dev-cap-postgres-srv.cfapps.us10-001.hana.ondemand.com/odata/v4/student/students(4)
+
+

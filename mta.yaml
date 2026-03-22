@@ -1,0 +1,105 @@
+_schema-version: 3.3.0
+ID: CAP_postgres
+description: A simple CAP project.
+version: 1.0.0
+modules:
+  - name: CAP_postgres-srv
+    type: nodejs
+    path: gen/srv
+    requires:
+      - name: CAP_postgres-auth
+      - name: postgresql-inst
+    provides:
+      - name: srv-api
+        properties:
+          srv-url: ${default-url}
+    parameters:
+      buildpack: nodejs_buildpack
+      instances: 1
+    build-parameters:
+      builder: npm-ci
+  - name: CAP_postgres-destination-content
+    type: com.sap.application.content
+    requires:
+      - name: CAP_postgres-destination-service
+        parameters:
+          content-target: true
+      - name: CAP_postgres_html_repo_host
+        parameters:
+          service-key:
+            name: CAP_postgres_html_repo_host-key
+      - name: CAP_postgres-auth
+        parameters:
+          service-key:
+            name: CAP_postgres-auth-key
+    parameters:
+      content:
+        instance:
+          destinations:
+            - Name: cap_postgresql_CAP_postgres_html_repo_host
+              ServiceInstanceName: CAP_postgres-html5-app-host-service
+              ServiceKeyName: CAP_postgres_html_repo_host-key
+              sap.cloud.service: cap_postgresql
+            - Authentication: OAuth2UserTokenExchange
+              Name: cap_postgresql_CAP_postgres_auth
+              ServiceInstanceName: CAP_postgres-auth
+              ServiceKeyName: CAP_postgres-auth-key
+              sap.cloud.service: cap_postgresql
+          existing_destinations_policy: ignore
+    build-parameters:
+      no-source: true
+
+  - name: CAP_postgres-postgres-deployer
+    type: nodejs
+    path: gen/pg
+    parameters:
+      buildpack: nodejs_buildpack
+      no-route: true
+      no-start: true
+      tasks:
+        - name: deploy-to-postgresql
+          command: npm start
+    requires:
+      - name: postgresql-inst
+resources:
+  - name: CAP_postgres-auth
+    type: org.cloudfoundry.managed-service
+    parameters:
+      config:
+        oauth2-configuration:
+          credential-types:
+            - binding-secret
+            - x509
+        tenant-mode: dedicated
+        xsappname: CAP_postgres-${org}-${space}
+      path: ./xs-security.json
+      service: xsuaa
+      service-plan: application
+  - name: CAP_postgres-destination-service
+    type: org.cloudfoundry.managed-service
+    parameters:
+      config:
+        HTML5Runtime_enabled: true
+        version: 1.0.0
+      service: destination
+      service-name: CAP_postgres-destination-service
+      service-plan: lite
+  - name: CAP_postgres_html_repo_host
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: html5-apps-repo
+      service-name: CAP_postgres-html5-app-host-service
+      service-plan: app-host
+  - name: postgresql-inst
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: postgresql-db
+      service-plan: trial
+parameters:
+  enable-parallel-deployments: true
+build-parameters:
+  before-all:
+    - builder: custom
+      commands:
+        - npm ci
+        - npx cds build --production
